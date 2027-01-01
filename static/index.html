@@ -1,0 +1,1650 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HireFlow — AI-Powered Recruitment Intelligence Platform</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace']
+          },
+          colors: {
+            accent: { 100: '#E8E5FF', 200: '#CAC5FE', 300: '#9B92FF' },
+            ink: { 50: '#F8FAFC', 200: '#CBD5E1', 400: '#8A94A8', 600: '#4B5568' },
+            surface: { 0: '#07080C', 1: '#0D0F16', 2: '#131622', 3: '#1A1E2D' }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      background-color: #07080C;
+      color: #F4F5F8;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-image:
+        radial-gradient(ellipse 68% 36% at 50% -12%, rgba(202, 197, 254, 0.08), transparent 72%),
+        linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
+      background-size: 100% 100%, 48px 48px, 48px 48px;
+      min-height: 100vh;
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .panel {
+      position: relative;
+      background: linear-gradient(180deg, rgba(19, 22, 34, 0.92) 0%, rgba(12, 14, 21, 0.96) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 10px 28px -16px rgba(0, 0, 0, 0.72);
+      border-radius: 0.95rem;
+      transition: transform 0.22s var(--ease-out), border-color 0.2s ease, box-shadow 0.22s ease;
+    }
+    .panel-interactive:hover {
+      border-color: rgba(202, 197, 254, 0.26);
+      transform: translateY(-2px);
+    }
+    .hero-shell {
+      position: relative;
+      background: linear-gradient(135deg, #131526 0%, #0C0E16 58%, #090A10 100%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 24px 56px -24px rgba(0, 0, 0, 0.85);
+      overflow: hidden;
+    }
+    .hero-shell::after {
+      content: '';
+      position: absolute;
+      top: -110px;
+      right: -70px;
+      width: 340px;
+      height: 340px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(202, 197, 254, 0.13) 0%, transparent 68%);
+      pointer-events: none;
+    }
+
+    .btn-primary {
+      background: #CAC5FE;
+      color: #07080C;
+      font-weight: 700;
+      transition: transform 0.18s var(--ease-out), background-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .btn-primary:hover {
+      background: #E8E5FF;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 22px -8px rgba(202, 197, 254, 0.45);
+    }
+    .btn-primary:active { transform: translateY(0) scale(0.98); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.04);
+      color: #E2E8F0;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-weight: 600;
+      transition: transform 0.18s var(--ease-out), background-color 0.18s ease, border-color 0.18s ease;
+    }
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(202, 197, 254, 0.32);
+    }
+
+    #navIndicator {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 0;
+      border-radius: 9999px;
+      background: rgba(202, 197, 254, 0.14);
+      border: 1px solid rgba(202, 197, 254, 0.3);
+      transition: transform 0.3s var(--ease-out), width 0.3s var(--ease-out);
+      pointer-events: none;
+    }
+
+    @keyframes viewEnter {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .view-animate { animation: viewEnter 0.3s var(--ease-out) both; }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-open .modal-sheet { animation: modalIn 0.28s var(--ease-out) both; }
+
+    .score-ring-progress {
+      transition: stroke-dashoffset 0.75s var(--ease-out);
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+    .bar-fill { transition: width 0.6s var(--ease-out); }
+    .dropzone-active {
+      border-color: #CAC5FE !important;
+      background: rgba(202, 197, 254, 0.08) !important;
+    }
+    .subtab-active {
+      background: #CAC5FE !important;
+      color: #07080C !important;
+      border-color: #CAC5FE !important;
+    }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #07080C; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #262A3A; border-radius: 9999px; }
+    .spinner {
+      width: 14px; height: 14px; border-radius: 9999px;
+      border: 2px solid rgba(255,255,255,0.25);
+      border-top-color: currentColor;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body class="antialiased selection:bg-accent-200 selection:text-surface-0">
+
+  <!-- Sticky Top Navigation (6 clean recruiter-focused items) -->
+  <header class="sticky top-0 z-40 backdrop-blur-xl bg-[#07080C]/85 border-b border-white/[0.07]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <button id="brandHomeBtn" type="button" class="flex items-center gap-2.5 text-left group focus:outline-none">
+        <div class="w-8 h-8 rounded-lg bg-[#141722] border border-white/15 flex items-center justify-center group-hover:border-accent-200/50 transition">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3" y="4" width="6" height="16" rx="2" fill="#CAC5FE" />
+            <rect x="11" y="9" width="5" height="11" rx="2" fill="#E8E5FF" fill-opacity="0.72" />
+            <rect x="18" y="13" width="3" height="7" rx="1.5" fill="#9B92FF" fill-opacity="0.55" />
+          </svg>
+        </div>
+        <div>
+          <span class="font-display text-base font-extrabold tracking-tight text-white block leading-none">HireFlow</span>
+          <span class="text-[10px] text-ink-400 tracking-wide">Recruitment Intelligence</span>
+        </div>
+      </button>
+
+      <!-- Desktop Navigation -->
+      <nav id="desktopNav" class="hidden lg:flex items-center relative bg-[#0D0F16] p-1 rounded-full border border-white/[0.08]" aria-label="Primary navigation">
+        <div id="navIndicator" style="width:0;transform:translateX(0);"></div>
+        <button type="button" data-nav="overview" class="nav-btn relative z-10 px-3.5 py-1.5 rounded-full text-xs font-semibold text-ink-400 hover:text-white transition flex items-center gap-1.5">
+          <i data-lucide="home" class="w-3.5 h-3.5"></i> Overview
+        </button>
+        <button type="button" data-nav="talent" class="nav-btn relative z-10 px-3.5 py-1.5 rounded-full text-xs font-semibold text-ink-400 hover:text-white transition flex items-center gap-1.5">
+          <i data-lucide="users" class="w-3.5 h-3.5"></i> Talent Pool
+        </button>
+        <button type="button" data-nav="jobs" class="nav-btn relative z-10 px-3.5 py-1.5 rounded-full text-xs font-semibold text-ink-400 hover:text-white transition flex items-center gap-1.5">
+          <i data-lucide="briefcase" class="w-3.5 h-3.5"></i> Jobs &amp; Matching
+        </button>
+        <button type="button" data-nav="interview" class="nav-btn relative z-10 px-3.5 py-1.5 rounded-full text-xs font-semibold text-ink-400 hover:text-white transition flex items-center gap-1.5">
+          <i data-lucide="mic" class="w-3.5 h-3.5"></i> Interview Intelligence
+        </button>
+        <button type="button" data-nav="copilot" class="nav-btn relative z-10 px-3.5 py-1.5 rounded-full text-xs font-semibold text-ink-400 hover:text-white transition flex items-center gap-1.5">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> AI Copilot
+        </button>
+        <button type="button" data-nav="analytics" class="nav-btn relative z-10 px-3.5 py-1.5 rounded-full text-xs font-semibold text-ink-400 hover:text-white transition flex items-center gap-1.5">
+          <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i> Analytics
+        </button>
+      </nav>
+
+      <!-- Utility Controls -->
+      <div class="flex items-center gap-2">
+        <button id="blindModeBtn" type="button" title="Hide names, emails, and phone numbers for bias-free review" class="btn-ghost px-3 py-1.5 rounded-full text-xs flex items-center gap-1.5">
+          <i data-lucide="eye-off" class="w-3.5 h-3.5"></i>
+          <span id="blindModeLabel" class="hidden sm:inline">Blind Mode</span>
+        </button>
+        <button id="exportCsvBtn" type="button" title="Export ranked candidates as CSV" class="btn-ghost px-3 py-1.5 rounded-full text-xs flex items-center gap-1.5">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Export</span>
+        </button>
+        <button id="systemInfoBtn" type="button" title="System Information &amp; Audit Trail" class="btn-ghost p-2 rounded-full text-ink-200" aria-label="System information">
+          <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="mobileMenuBtn" type="button" class="lg:hidden p-2 rounded-lg bg-surface-2 border border-white/10 text-ink-200" aria-label="Toggle menu">
+          <i data-lucide="menu" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation -->
+    <div id="mobileNav" class="hidden lg:hidden border-t border-white/10 bg-[#0A0C12] px-4 py-3 flex flex-wrap gap-2">
+      <button type="button" data-nav="overview" class="nav-btn-mobile px-3.5 py-1.5 rounded-full text-xs font-semibold bg-surface-2 text-ink-200">Overview</button>
+      <button type="button" data-nav="talent" class="nav-btn-mobile px-3.5 py-1.5 rounded-full text-xs font-semibold bg-surface-2 text-ink-200">Talent Pool</button>
+      <button type="button" data-nav="jobs" class="nav-btn-mobile px-3.5 py-1.5 rounded-full text-xs font-semibold bg-surface-2 text-ink-200">Jobs &amp; Matching</button>
+      <button type="button" data-nav="interview" class="nav-btn-mobile px-3.5 py-1.5 rounded-full text-xs font-semibold bg-surface-2 text-ink-200">Interview Intelligence</button>
+      <button type="button" data-nav="copilot" class="nav-btn-mobile px-3.5 py-1.5 rounded-full text-xs font-semibold bg-surface-2 text-ink-200">AI Copilot</button>
+      <button type="button" data-nav="analytics" class="nav-btn-mobile px-3.5 py-1.5 rounded-full text-xs font-semibold bg-surface-2 text-ink-200">Analytics</button>
+    </div>
+  </header>
+
+  <!-- Active Blind Mode Banner -->
+  <div id="blindBanner" class="hidden bg-accent-200/10 border-b border-accent-200/25">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-between text-xs text-accent-100">
+      <div class="flex items-center gap-2">
+        <i data-lucide="eye-off" class="w-3.5 h-3.5 text-accent-200"></i>
+        <span><strong>Blind Recruitment Mode is active.</strong> Candidate names, emails, and phone numbers are hidden to support unbiased evaluation.</span>
+      </div>
+      <button id="blindTurnOffBtn" type="button" class="underline hover:text-white font-semibold">Turn off</button>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+
+    <!-- ==================== 1. OVERVIEW ==================== -->
+    <section id="view-overview" class="space-y-7">
+      <!-- Welcome Hero -->
+      <div class="hero-shell rounded-2xl p-6 sm:p-9 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-7 space-y-4 relative z-10">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 text-[11px] font-medium text-accent-100">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#49DE50]"></span>
+            <span>Discover Talent. Understand Potential. Hire Smarter.</span>
+          </div>
+          <h1 class="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.1]">
+            Welcome to <span class="text-accent-200">HireFlow</span>
+          </h1>
+          <p class="text-sm sm:text-[15px] text-ink-200/80 leading-relaxed max-w-xl">
+            Your AI-powered recruitment command center. Manage talent, discover qualified candidates, evaluate job requirements, and conduct smarter interviews using explainable recruitment intelligence.
+          </p>
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <button type="button" data-goto="jobs" class="btn-primary px-5 py-2.5 rounded-full text-xs sm:text-sm flex items-center gap-2">
+              <i data-lucide="plus" class="w-4 h-4"></i> Create New Job
+            </button>
+            <button type="button" data-goto="jobs" class="btn-ghost px-5 py-2.5 rounded-full text-xs sm:text-sm flex items-center gap-2">
+              <i data-lucide="upload" class="w-4 h-4 text-accent-200"></i> Upload Resumes
+            </button>
+            <button type="button" data-goto="talent" class="btn-ghost px-5 py-2.5 rounded-full text-xs sm:text-sm flex items-center gap-2">
+              <i data-lucide="users" class="w-4 h-4"></i> Explore Talent Pool
+            </button>
+          </div>
+        </div>
+
+        <!-- Compact Visual Pipeline Snapshot -->
+        <div class="lg:col-span-5 relative z-10">
+          <div class="bg-[#0B0D14]/90 border border-white/10 rounded-xl p-5 space-y-3 backdrop-blur-md">
+            <div class="flex items-center justify-between text-xs border-b border-white/[0.07] pb-2.5">
+              <span class="font-semibold text-white">Intelligent Hiring Value</span>
+              <span class="text-[11px] text-[#49DE50] font-medium">Human-in-the-loop</span>
+            </div>
+            <div class="space-y-2.5 text-xs">
+              <div class="flex items-start gap-3 p-2.5 rounded-lg bg-white/[0.03] border border-white/[0.06]">
+                <div class="w-7 h-7 rounded-lg bg-accent-200/15 text-accent-200 flex items-center justify-center flex-shrink-0">
+                  <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                </div>
+                <div>
+                  <div class="font-semibold text-white">Intelligent Discovery</div>
+                  <div class="text-ink-400 text-[11px]">Find candidates by capability and context, not just keywords.</div>
+                </div>
+              </div>
+              <div class="flex items-start gap-3 p-2.5 rounded-lg bg-white/[0.03] border border-white/[0.06]">
+                <div class="w-7 h-7 rounded-lg bg-[#49DE50]/15 text-[#49DE50] flex items-center justify-center flex-shrink-0">
+                  <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
+                </div>
+                <div>
+                  <div class="font-semibold text-white">Explainable Evaluation</div>
+                  <div class="text-ink-400 text-[11px]">Every match traces directly to supporting resume evidence.</div>
+                </div>
+              </div>
+              <div class="flex items-start gap-3 p-2.5 rounded-lg bg-white/[0.03] border border-white/[0.06]">
+                <div class="w-7 h-7 rounded-lg bg-[#F5B74F]/15 text-[#F5B74F] flex items-center justify-center flex-shrink-0">
+                  <i data-lucide="message-square-text" class="w-3.5 h-3.5"></i>
+                </div>
+                <div>
+                  <div class="font-semibold text-white">Interview Intelligence</div>
+                  <div class="text-ink-400 text-[11px]">Tailored questions, live follow-ups, and structured reports.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI Strip (Real Backend Metrics) -->
+      <div id="overviewKpis" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5"></div>
+
+      <!-- 6-Step Recruitment Workflow -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="font-display text-lg font-bold text-white">Recruitment Workflow</h2>
+            <p class="text-xs text-ink-400">Move step by step from resume intake to structured hiring evaluations.</p>
+          </div>
+        </div>
+        <div id="workflowSteps" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+      </div>
+
+      <!-- Recent Activity + Jobs & Candidate Highlights -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 panel p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="activity" class="w-4 h-4 text-accent-200"></i> Recent Activity
+            </h3>
+            <button id="openAuditFromOverviewBtn" type="button" class="text-[11px] text-accent-200 hover:underline font-medium">View audit log</button>
+          </div>
+          <div id="overviewActivity" class="space-y-2.5 max-h-72 overflow-y-auto custom-scroll"></div>
+        </div>
+
+        <div class="lg:col-span-7 grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="panel p-5 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <i data-lucide="briefcase" class="w-4 h-4 text-accent-200"></i> Active Jobs
+              </h3>
+              <button type="button" data-goto="jobs" class="text-[11px] text-accent-200 hover:underline font-medium">Manage</button>
+            </div>
+            <div id="overviewJobs" class="space-y-2"></div>
+          </div>
+
+          <div class="panel p-5 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <i data-lucide="star" class="w-4 h-4 text-accent-200"></i> Candidate Highlights
+              </h3>
+              <button type="button" data-goto="talent" class="text-[11px] text-accent-200 hover:underline font-medium">View all</button>
+            </div>
+            <div id="overviewHighlights" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. TALENT POOL (Candidates + Discovery + Groups + Compare) ==================== -->
+    <section id="view-talent" class="hidden space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 class="font-display text-2xl font-bold text-white">Talent Pool</h1>
+          <p class="text-xs text-ink-400 mt-1">Manage candidates, discover hidden matches semantically, group talent profiles, and compare finalists side by side.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 bg-[#0D0F16] p-1 rounded-full border border-white/[0.08]">
+          <button type="button" data-talent-tab="list" class="talent-subtab subtab-active px-3.5 py-1.5 rounded-full text-xs font-semibold transition">Candidates</button>
+          <button type="button" data-talent-tab="discovery" class="talent-subtab px-3.5 py-1.5 rounded-full text-xs font-semibold text-ink-400 hover:text-white transition">Search &amp; Discovery</button>
+          <button type="button" data-talent-tab="compare" class="talent-subtab px-3.5 py-1.5 rounded-full text-xs font-semibold text-ink-400 hover:text-white transition">
+            Compare (<span id="compareCountBadge">0</span>)
+          </button>
+        </div>
+      </div>
+
+      <!-- Sub-view A: Candidate List & Filters -->
+      <div id="talent-list" class="space-y-5">
+        <div class="panel p-3.5 grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
+          <div class="md:col-span-4 relative">
+            <i data-lucide="search" class="w-4 h-4 text-ink-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="tpSearchInput" type="text" placeholder="Search name, skill, or email..." class="w-full bg-[#0A0C12] border border-white/10 rounded-full pl-9 pr-3 py-2 text-xs text-white placeholder:text-ink-400 focus:outline-none focus:border-accent-200" />
+          </div>
+          <div class="md:col-span-2">
+            <input id="tpSkillFilter" type="text" placeholder="Skill filter..." class="w-full bg-[#0A0C12] border border-white/10 rounded-full px-3.5 py-2 text-xs text-white placeholder:text-ink-400 focus:outline-none focus:border-accent-200" />
+          </div>
+          <div class="md:col-span-2">
+            <select id="tpExpFilter" class="w-full bg-[#0A0C12] border border-white/10 rounded-full px-3 py-2 text-xs text-ink-200 focus:outline-none focus:border-accent-200">
+              <option value="0">Any experience</option>
+              <option value="1">1+ years</option>
+              <option value="2">2+ years</option>
+              <option value="3">3+ years</option>
+              <option value="5">5+ years</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <select id="tpJobSelect" class="w-full bg-[#0A0C12] border border-white/10 rounded-full px-3 py-2 text-xs text-ink-200 focus:outline-none focus:border-accent-200"></select>
+          </div>
+          <div class="md:col-span-2">
+            <select id="tpSortSelect" class="w-full bg-[#0A0C12] border border-white/10 rounded-full px-3 py-2 text-xs text-ink-200 focus:outline-none focus:border-accent-200">
+              <option value="score">Sort: Match Score</option>
+              <option value="exp">Sort: Experience</option>
+              <option value="name">Sort: Name</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-tp-group="all" class="tp-group-chip px-3 py-1 rounded-full text-xs font-semibold bg-accent-200 text-surface-0">All</button>
+            <button type="button" data-tp-group="strong" class="tp-group-chip px-3 py-1 rounded-full text-xs font-semibold bg-white/[0.04] border border-white/10 text-ink-400 hover:text-white">Strong Matches</button>
+            <button type="button" data-tp-group="partial" class="tp-group-chip px-3 py-1 rounded-full text-xs font-semibold bg-white/[0.04] border border-white/10 text-ink-400 hover:text-white">Partial Alignment</button>
+            <button type="button" data-tp-group="validation" class="tp-group-chip px-3 py-1 rounded-full text-xs font-semibold bg-white/[0.04] border border-white/10 text-ink-400 hover:text-white">Needs Validation</button>
+          </div>
+          <span id="tpResultCount" class="text-xs text-ink-400"></span>
+        </div>
+
+        <div id="tpCandidateGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- Sub-view B: Search & Discovery -->
+      <div id="talent-discovery" class="hidden space-y-6">
+        <div class="panel p-6 space-y-4">
+          <div>
+            <h2 class="text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4 text-accent-200"></i> Intelligent Candidate Search
+            </h2>
+            <p class="text-xs text-ink-400 mt-1">Describe the candidate profile you need in plain English. Powered by semantic candidate discovery and structured criteria filtering.</p>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <input id="nlSearchInput" type="text" placeholder="Describe the candidate you are looking for..." class="flex-1 bg-[#0A0C12] border border-white/10 rounded-full px-4 py-2.5 text-sm text-white placeholder:text-ink-400 focus:outline-none focus:border-accent-200" />
+            <button id="nlSearchBtn" type="button" class="btn-primary px-6 py-2.5 rounded-full text-xs flex items-center justify-center gap-2">
+              <i data-lucide="search" class="w-3.5 h-3.5"></i> Search Candidates
+            </button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-nl-ex="Find backend developers experienced in Node.js, MongoDB, and Redis" class="nl-ex-chip px-3 py-1 rounded-full text-[11px] bg-white/[0.04] border border-white/10 text-ink-200 hover:border-accent-200/40 transition">Node.js, MongoDB &amp; Redis</button>
+            <button type="button" data-nl-ex="Find candidates with machine learning and RAG experience" class="nl-ex-chip px-3 py-1 rounded-full text-[11px] bg-white/[0.04] border border-white/10 text-ink-200 hover:border-accent-200/40 transition">Machine learning &amp; RAG</button>
+            <button type="button" data-nl-ex="Show candidates with Docker and AWS deployment experience" class="nl-ex-chip px-3 py-1 rounded-full text-[11px] bg-white/[0.04] border border-white/10 text-ink-200 hover:border-accent-200/40 transition">Docker &amp; AWS</button>
+          </div>
+          <div id="nlSearchMeta" class="hidden text-xs text-accent-100 bg-accent-200/10 border border-accent-200/20 rounded-xl px-3.5 py-2"></div>
+          <div id="nlSearchResults" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+
+        <div class="panel p-6 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                <i data-lucide="layers" class="w-4 h-4 text-accent-200"></i> Intelligent Candidate Grouping
+              </h2>
+              <p class="text-xs text-ink-400 mt-1">Automatically segment your talent pool into groups with shared skills and similar backgrounds.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <details class="text-xs text-ink-400">
+                <summary class="cursor-pointer hover:text-white px-2">Advanced</summary>
+                <div class="mt-2 flex items-center gap-2 bg-[#0A0C12] border border-white/10 rounded-lg p-2">
+                  <label class="flex items-center gap-1.5"><input id="groupAutoChk" type="checkbox" checked /> Auto groups</label>
+                  <input id="groupManualNum" type="number" min="2" max="10" value="3" class="w-12 bg-surface-2 rounded px-1.5 py-0.5 text-white hidden" />
+                </div>
+              </details>
+              <button id="runGroupingBtn" type="button" class="btn-primary px-5 py-2 rounded-full text-xs flex items-center gap-1.5">
+                <i data-lucide="boxes" class="w-3.5 h-3.5"></i> Organize Talent Pool
+              </button>
+            </div>
+          </div>
+          <div id="groupingSummary" class="hidden text-xs text-[#49DE50]"></div>
+          <div id="groupingGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+      </div>
+
+      <!-- Sub-view C: Candidate Comparison -->
+      <div id="talent-compare" class="hidden space-y-5">
+        <div id="comparePicker" class="panel p-4 flex flex-wrap items-center gap-2"></div>
+        <div id="compareEmptyState" class="hidden panel p-10 text-center space-y-2">
+          <p class="text-sm font-semibold text-white">Select candidates to compare</p>
+          <p class="text-xs text-ink-400">Run job matching first, then pick up to 4 candidates to view side-by-side strengths and gaps.</p>
+        </div>
+        <div id="compareContent" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-5 panel p-5">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-ink-400 mb-3">Profile Alignment Radar</h3>
+            <div class="relative h-72"><canvas id="compareRadarChart"></canvas></div>
+          </div>
+          <div class="lg:col-span-7 panel p-5 overflow-x-auto">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-ink-400 mb-3">Side-by-Side Comparison Matrix</h3>
+            <table class="w-full text-left text-xs border-collapse">
+              <thead id="compareTableHead" class="border-b border-white/10 text-ink-400"></thead>
+              <tbody id="compareTableBody" class="divide-y divide-white/[0.06]"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. JOBS & MATCHING ==================== -->
+    <section id="view-jobs" class="hidden space-y-6">
+      <div>
+        <h1 class="font-display text-2xl font-bold text-white">Jobs &amp; Matching</h1>
+        <p class="text-xs text-ink-400 mt-1">Upload candidate resumes, define role requirements, and run explainable evidence-backed matching.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Resume Management -->
+        <div class="lg:col-span-6 panel p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="file-up" class="w-4 h-4 text-accent-200"></i> Resume Management
+            </h2>
+            <span class="text-[11px] text-ink-400">PDF &amp; DOCX · up to 10 MB</span>
+          </div>
+
+          <div id="dropZone" class="border border-dashed border-white/20 hover:border-accent-200/70 rounded-xl p-6 text-center transition cursor-pointer bg-[#0A0C12]">
+            <input id="resumeFileInput" type="file" multiple accept=".pdf,.docx" class="hidden" />
+            <div class="w-10 h-10 rounded-xl bg-accent-200/10 text-accent-200 flex items-center justify-center mx-auto mb-2.5">
+              <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+            </div>
+            <p class="text-sm font-semibold text-white">Drop resumes here or click to browse</p>
+            <p class="text-[11px] text-ink-400 mt-1">Duplicates are automatically detected and skipped</p>
+          </div>
+
+          <div id="queuedFilesBox" class="hidden space-y-1.5"></div>
+          <button id="processResumesBtn" type="button" class="btn-primary w-full py-2.5 rounded-full text-xs flex items-center justify-center gap-2">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i> Process Uploaded Resumes
+          </button>
+          <div id="uploadStatusBox" class="hidden text-xs rounded-xl p-3 border border-white/10 bg-[#0A0C12] space-y-1"></div>
+
+          <div class="pt-3 border-t border-white/[0.07] space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-ink-200">Stored Candidates (<span id="jmCandCount">0</span>)</span>
+              <button id="clearAllDataBtn" type="button" class="text-[11px] text-rose-400 hover:underline flex items-center gap-1">
+                <i data-lucide="trash-2" class="w-3 h-3"></i> Reset workspace
+              </button>
+            </div>
+            <div id="jmRosterList" class="space-y-1.5 max-h-52 overflow-y-auto custom-scroll"></div>
+          </div>
+        </div>
+
+        <!-- Job Description Management -->
+        <div class="lg:col-span-6 panel p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="file-text" class="w-4 h-4 text-accent-200"></i> Job Description Management
+            </h2>
+            <label class="inline-flex items-center gap-1.5 text-[11px] text-ink-400 cursor-pointer">
+              <input id="jdUseAiChk" type="checkbox" class="rounded bg-surface-2 border-white/20" /> AI-assisted extraction
+            </label>
+          </div>
+          <input id="jdTitleInput" type="text" placeholder="Job Title (e.g. Senior Backend Engineer)" class="w-full bg-[#0A0C12] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-ink-400 focus:outline-none focus:border-accent-200" />
+          <textarea id="jdDescInput" rows="6" placeholder="Paste the full job description including mandatory skills, preferred skills, experience, education, and responsibilities..." class="w-full bg-[#0A0C12] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-ink-200 placeholder:text-ink-400 focus:outline-none focus:border-accent-200"></textarea>
+          <button id="analyzeJobBtn" type="button" class="btn-primary w-full py-2.5 rounded-full text-xs flex items-center justify-center gap-2">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Analyze &amp; Save Job
+          </button>
+          <div id="jdResultBox" class="hidden bg-[#0A0C12] border border-white/10 rounded-xl p-4 space-y-2 text-xs"></div>
+
+          <div class="pt-3 border-t border-white/[0.07] space-y-2">
+            <span class="text-xs font-semibold text-ink-200">Saved Roles (<span id="jmJobsCount">0</span>)</span>
+            <div id="jmJobsList" class="space-y-2 max-h-44 overflow-y-auto custom-scroll"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Matching Workspace -->
+      <div class="panel p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="git-merge" class="w-4 h-4 text-accent-200"></i> Evidence-Backed Matching Workspace
+            </h2>
+            <p class="text-xs text-ink-400 mt-0.5">Scores weigh mandatory &amp; preferred skills (50%), contextual relevance (30%), and experience alignment (20%). Every match links directly to resume evidence.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="jmMatchJobSelect" class="bg-[#0A0C12] border border-white/10 rounded-full px-3.5 py-2 text-xs text-white focus:outline-none focus:border-accent-200"></select>
+            <button id="jmRunMatchBtn" type="button" class="btn-primary px-5 py-2 rounded-full text-xs flex items-center gap-1.5">
+              <i data-lucide="play" class="w-3.5 h-3.5"></i> Run Matching
+            </button>
+          </div>
+        </div>
+        <div id="jmMatchResults" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. INTERVIEW INTELLIGENCE ==================== -->
+    <section id="view-interview" class="hidden space-y-6">
+      <div class="panel p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <h1 class="font-display text-2xl font-bold text-white">Interview Intelligence</h1>
+          <p class="text-xs text-ink-400 mt-0.5">Prepare tailored questions, guide live interviews with follow-ups, analyze notes, and generate editable evaluation reports.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <select id="ivCandidateSelect" class="bg-[#0A0C12] border border-white/10 rounded-full px-3.5 py-2 text-xs text-white focus:outline-none focus:border-accent-200"></select>
+          <select id="ivJobSelect" class="bg-[#0A0C12] border border-white/10 rounded-full px-3.5 py-2 text-xs text-white focus:outline-none focus:border-accent-200"></select>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5 bg-[#0D0F16] p-1 rounded-full border border-white/[0.08] w-fit">
+        <button type="button" data-iv-tab="prep" class="iv-subtab subtab-active px-3.5 py-1.5 rounded-full text-xs font-semibold transition">Interview Preparation</button>
+        <button type="button" data-iv-tab="assistant" class="iv-subtab px-3.5 py-1.5 rounded-full text-xs font-semibold text-ink-400 hover:text-white transition">Interview Assistant</button>
+        <button type="button" data-iv-tab="notes" class="iv-subtab px-3.5 py-1.5 rounded-full text-xs font-semibold text-ink-400 hover:text-white transition">Interview Notes</button>
+        <button type="button" data-iv-tab="report" class="iv-subtab px-3.5 py-1.5 rounded-full text-xs font-semibold text-ink-400 hover:text-white transition">Evaluation Reports</button>
+      </div>
+
+      <div id="iv-prep" class="panel p-6 space-y-4">
+        <div class="flex items-center justify-between gap-3">
+          <p class="text-xs text-ink-400">Personalized questions spanning technical, project, experience, problem-solving, behavioral, and requirement-validation areas.</p>
+          <button id="ivGenQuestionsBtn" type="button" class="btn-primary px-5 py-2 rounded-full text-xs flex items-center gap-1.5 flex-shrink-0">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Generate Questions
+          </button>
+        </div>
+        <div id="ivQuestionsOut" class="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs text-ink-400">
+          <div class="col-span-full text-center py-8">Select a candidate and job role above to generate personalized interview questions.</div>
+        </div>
+      </div>
+
+      <div id="iv-assistant" class="hidden panel p-6 space-y-4">
+        <p class="text-xs text-ink-400">Paste a candidate's live answer to check completeness, spot vague claims or misconceptions, and generate targeted follow-up questions.</p>
+        <input id="ivFollowupQuestion" type="text" placeholder="Interview question being asked..." class="w-full bg-[#0A0C12] border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-accent-200" />
+        <textarea id="ivFollowupAnswer" rows="4" placeholder="Enter the candidate's response..." class="w-full bg-[#0A0C12] border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-accent-200"></textarea>
+        <button id="ivAnalyzeAnswerBtn" type="button" class="btn-primary px-5 py-2 rounded-full text-xs">Analyze Answer &amp; Suggest Follow-ups</button>
+        <div id="ivFollowupOut" class="space-y-2.5"></div>
+      </div>
+
+      <div id="iv-notes" class="hidden panel p-6 space-y-4">
+        <p class="text-xs text-ink-400">Paste raw interviewer notes to extract key observations, demonstrated competencies vs. unverified claims, and open questions.</p>
+        <textarea id="ivNotesInput" rows="6" placeholder="Paste interview observations, strengths, concerns, and technical feedback..." class="w-full bg-[#0A0C12] border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-accent-200"></textarea>
+        <button id="ivAnalyzeNotesBtn" type="button" class="btn-primary px-5 py-2 rounded-full text-xs">Analyze Interview Notes</button>
+        <div id="ivNotesOut" class="space-y-2.5"></div>
+      </div>
+
+      <div id="iv-report" class="hidden panel p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-xs text-ink-400">Generate a standardized evaluation report, review and edit any section, then export it cleanly.</p>
+          <div class="flex gap-2">
+            <button id="ivGenReportBtn" type="button" class="btn-primary px-4 py-2 rounded-full text-xs">Generate Report</button>
+            <button id="ivSaveReportBtn" type="button" class="btn-ghost px-4 py-2 rounded-full text-xs hidden">Save Edits</button>
+            <button id="ivExportReportBtn" type="button" class="btn-ghost px-4 py-2 rounded-full text-xs hidden">Export Report</button>
+          </div>
+        </div>
+        <div id="ivReportOut" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-ink-400">
+          <div class="col-span-full text-center py-8">Click <strong>Generate Report</strong> to synthesize matching evidence and interview notes.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. AI RECRUITER COPILOT ==================== -->
+    <section id="view-copilot" class="hidden space-y-5">
+      <div class="panel p-6 sm:p-7 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-accent-200/15 border border-accent-200/30 text-accent-200 flex items-center justify-center">
+              <i data-lucide="sparkles" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h1 class="font-display text-xl font-bold text-white">Meet HireFlow AI</h1>
+              <p class="text-xs text-ink-400">Your intelligent recruitment assistant, powered by your candidate knowledge base.</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="rebuildChunkBtn" type="button" class="btn-ghost px-3.5 py-1.5 rounded-full text-xs flex items-center gap-1.5">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh Knowledge Base
+            </button>
+            <button id="clearChatBtn" type="button" class="btn-ghost px-3.5 py-1.5 rounded-full text-xs">Clear</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-prompt="Find candidates with strong backend development experience." class="copilot-chip px-3 py-1.5 rounded-full text-xs bg-white/[0.04] border border-white/10 text-ink-200 hover:border-accent-200/45 transition">Strong backend developers</button>
+          <button type="button" data-prompt="Compare the top candidates for this role." class="copilot-chip px-3 py-1.5 rounded-full text-xs bg-white/[0.04] border border-white/10 text-ink-200 hover:border-accent-200/45 transition">Compare top candidates</button>
+          <button type="button" data-prompt="Which candidates have experience with distributed systems?" class="copilot-chip px-3 py-1.5 rounded-full text-xs bg-white/[0.04] border border-white/10 text-ink-200 hover:border-accent-200/45 transition">Distributed systems experience</button>
+          <button type="button" data-prompt="Identify candidates who meet most mandatory job requirements." class="copilot-chip px-3 py-1.5 rounded-full text-xs bg-white/[0.04] border border-white/10 text-ink-200 hover:border-accent-200/45 transition">Best mandatory requirement fits</button>
+        </div>
+
+        <div id="chatMessages" class="space-y-4 min-h-[300px] max-h-[460px] overflow-y-auto custom-scroll pr-1"></div>
+
+        <form id="chatForm" class="flex gap-2.5 pt-3 border-t border-white/[0.08]">
+          <input id="chatInput" type="text" placeholder="Ask about candidates, skills, comparisons, or job fit..." class="flex-1 bg-[#0A0C12] border border-white/10 rounded-full px-4 py-3 text-sm text-white placeholder:text-ink-400 focus:outline-none focus:border-accent-200" />
+          <button id="chatSendBtn" type="submit" class="btn-primary px-6 py-3 rounded-full text-xs flex items-center gap-1.5">
+            <i data-lucide="send" class="w-3.5 h-3.5"></i> Send
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== 6. ANALYTICS ==================== -->
+    <section id="view-analytics" class="hidden space-y-6">
+      <div>
+        <h1 class="font-display text-2xl font-bold text-white">Analytics</h1>
+        <p class="text-xs text-ink-400 mt-1">Real-time breakdown of your talent pool, skills coverage, experience levels, and matching results.</p>
+      </div>
+
+      <div id="analyticsEmpty" class="hidden panel p-12 text-center space-y-3">
+        <div class="w-12 h-12 rounded-2xl bg-accent-200/10 text-accent-200 flex items-center justify-center mx-auto">
+          <i data-lucide="bar-chart-3" class="w-6 h-6"></i>
+        </div>
+        <h3 class="text-base font-bold text-white">No analytics data yet</h3>
+        <p class="text-xs text-ink-400 max-w-md mx-auto">Upload resumes and analyze a job description in Jobs &amp; Matching to unlock real talent pool visualizations.</p>
+        <button type="button" data-goto="jobs" class="btn-primary px-5 py-2 rounded-full text-xs">Go to Jobs &amp; Matching</button>
+      </div>
+
+      <div id="analyticsGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="panel p-5">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-ink-400 mb-3">Matching Score Distribution</h3>
+          <div class="relative h-64"><canvas id="scoreDistChart"></canvas></div>
+        </div>
+        <div class="panel p-5">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-ink-400 mb-3">Required Skill Coverage (%)</h3>
+          <div class="relative h-64"><canvas id="skillGapChart"></canvas></div>
+        </div>
+        <div class="panel p-5">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-ink-400 mb-3">Candidate Experience Distribution</h3>
+          <div class="relative h-64"><canvas id="expDistChart"></canvas></div>
+        </div>
+        <div class="panel p-5">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-ink-400 mb-3">Top Skills Across Talent Pool</h3>
+          <div class="relative h-64"><canvas id="topSkillsChart"></canvas></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== CANDIDATE PROFILE MODAL ==================== -->
+  <div id="profileModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="modal-sheet panel w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="p-5 border-b border-white/[0.08] flex items-start justify-between gap-4 bg-[#0C0E15]">
+        <div class="flex items-center gap-3.5">
+          <div id="pmAvatar" class="w-11 h-11 rounded-xl bg-surface-3 border border-white/10 flex items-center justify-center text-accent-200 font-bold text-sm"></div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 id="pmName" class="font-display text-lg font-bold text-white"></h3>
+              <span id="pmBadge" class="px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-accent-200/15 text-accent-100"></span>
+            </div>
+            <p id="pmSub" class="text-xs text-ink-400 mt-0.5"></p>
+          </div>
+        </div>
+        <button id="pmCloseBtn" type="button" class="p-2 rounded-full bg-white/[0.04] hover:bg-white/10 text-ink-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="pmBody" class="p-5 overflow-y-auto custom-scroll space-y-5 bg-[#090B10]"></div>
+      <div class="p-4 border-t border-white/[0.08] bg-[#0C0E15] flex flex-wrap items-center justify-between gap-2">
+        <div class="flex gap-2">
+          <button id="pmAiSummaryBtn" type="button" class="btn-primary px-4 py-2 rounded-full text-xs flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Generate AI Summary
+          </button>
+          <button id="pmInterviewBtn" type="button" class="btn-ghost px-4 py-2 rounded-full text-xs flex items-center gap-1.5">
+            <i data-lucide="mic" class="w-3.5 h-3.5"></i> Prepare Interview
+          </button>
+        </div>
+        <button id="pmCloseFooterBtn" type="button" class="btn-ghost px-4 py-2 rounded-full text-xs">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SYSTEM INFORMATION & AUDIT MODAL ==================== -->
+  <div id="systemModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="modal-sheet panel w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="p-5 border-b border-white/[0.08] flex items-center justify-between bg-[#0C0E15]">
+        <div>
+          <h3 class="font-display text-lg font-bold text-white">System Information &amp; Audit Trail</h3>
+          <p class="text-xs text-ink-400">Technical configuration, AI architecture details, and provenance log.</p>
+        </div>
+        <button id="sysCloseBtn" type="button" class="p-2 rounded-full bg-white/[0.04] hover:bg-white/10 text-ink-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-5 overflow-y-auto custom-scroll space-y-5 bg-[#090B10] text-xs">
+        <div id="sysMetaGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h4 class="font-semibold text-white">AI Audit Trail</h4>
+            <button id="sysRefreshAuditBtn" type="button" class="text-accent-200 hover:underline">Refresh</button>
+          </div>
+          <div id="sysAuditList" class="space-y-2 max-h-72 overflow-y-auto custom-scroll"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-[#131622] border border-white/15 text-xs font-medium text-white shadow-2xl flex items-center gap-2.5">
+    <span class="w-2 h-2 rounded-full bg-[#49DE50]"></span>
+    <span id="toastText"></span>
+  </div>
+
+  <script>
+    const state = {
+      nav: 'overview',
+      talentTab: 'list',
+      ivTab: 'prep',
+      tpGroup: 'all',
+      candidates: [],
+      jobs: [],
+      rankings: [],
+      metrics: {},
+      recentActivity: [],
+      systemInfo: {},
+      activeJobId: null,
+      aiAvailable: false,
+      blindMode: false,
+      compareIds: [],
+      queuedFiles: [],
+      chatHistory: [],
+      activeCandidateId: null,
+      activeSessionId: null,
+      activeReport: null
+    };
+
+    const charts = {};
+    let toastTimer = null;
+
+    const esc = (v) => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    const cName = (c, idx=null) => state.blindMode ? `Candidate ${String(idx ?? c.id).padStart(2,'0')}` : (c.name || 'Unknown');
+    const cEmail = (c) => state.blindMode ? 'Hidden in Blind Mode' : (c.email || '—');
+    const cPhone = (c) => state.blindMode ? 'Hidden' : (c.phone || '—');
+    const cInit = (c, idx=null) => state.blindMode ? `#${idx ?? c.id}` : (c.name || '?').split(/\s+/).map(p => p[0]).join('').slice(0,2).toUpperCase();
+
+    function scoreColor(s) { return s >= 70 ? '#49DE50' : (s >= 45 ? '#CAC5FE' : '#F75353'); }
+    function scoreClass(s) { return s >= 70 ? 'text-[#49DE50]' : (s >= 45 ? 'text-accent-200' : 'text-[#F75353]'); }
+
+    function friendlyAction(a) {
+      const map = {
+        resume_uploaded: 'Resume uploaded',
+        job_analyzed: 'Job description analyzed',
+        candidate_matched: 'Candidate evaluated',
+        ai_candidate_summary: 'AI summary generated',
+        interview_questions_generated: 'Interview questions prepared',
+        dynamic_followup_generated: 'Follow-up analyzed',
+        interview_notes_analyzed: 'Interview notes analyzed',
+        evaluation_report_generated: 'Evaluation report generated',
+        evaluation_report_edited: 'Evaluation report reviewed'
+      };
+      return map[a] || a.replace(/_/g, ' ');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function setBtnLoading(btn, loading, label) {
+      if (!btn) return;
+      btn.disabled = loading;
+      if (loading) {
+        btn.dataset.orig = btn.innerHTML;
+        btn.innerHTML = `<span class="spinner"></span> ${esc(label || 'Working...')}`;
+      } else if (btn.dataset.orig) {
+        btn.innerHTML = btn.dataset.orig;
+      }
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, opts);
+      if (!res.ok) {
+        let msg = `Request failed (${res.status})`;
+        try { const d = await res.json(); msg = d.detail || msg; } catch (_) {}
+        throw new Error(msg);
+      }
+      return res.json();
+    }
+
+    async function loadState(jobId = null) {
+      const data = await api('/api/state' + (jobId != null ? `?job_id=${jobId}` : ''));
+      state.candidates = data.candidates || [];
+      state.jobs = data.jobs || [];
+      state.rankings = data.rankings || [];
+      state.metrics = data.metrics || {};
+      state.recentActivity = data.recent_activity || [];
+      state.systemInfo = data.system_info || {};
+      state.activeJobId = data.active_job_id;
+      state.aiAvailable = Boolean(data.ai_available);
+
+      const validIds = new Set(state.rankings.map(r => r.candidate.id));
+      state.compareIds = state.compareIds.filter(id => validIds.has(id));
+      if (!state.compareIds.length && state.rankings.length >= 2) {
+        state.compareIds = state.rankings.slice(0,2).map(r => r.candidate.id);
+      }
+      renderActiveView();
+    }
+
+    function updateNavIndicator() {
+      const nav = document.getElementById('desktopNav');
+      const ind = document.getElementById('navIndicator');
+      const btn = nav.querySelector(`.nav-btn[data-nav="${state.nav}"]`);
+      if (!btn || !ind || nav.offsetParent === null) return;
+      ind.style.width = `${btn.offsetWidth}px`;
+      ind.style.transform = `translateX(${btn.offsetLeft}px)`;
+      nav.querySelectorAll('.nav-btn').forEach(b => {
+        const active = b.dataset.nav === state.nav;
+        b.classList.toggle('text-accent-100', active);
+        b.classList.toggle('text-ink-400', !active);
+      });
+    }
+
+    function goTo(view) {
+      state.nav = view;
+      ['overview','talent','jobs','interview','copilot','analytics'].forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        if (v === view) { el.classList.remove('hidden','view-animate'); void el.offsetWidth; el.classList.add('view-animate'); }
+        else el.classList.add('hidden');
+      });
+      document.getElementById('mobileNav').classList.add('hidden');
+      renderActiveView();
+      requestAnimationFrame(updateNavIndicator);
+    }
+
+    function renderActiveView() {
+      document.getElementById('blindBanner').classList.toggle('hidden', !state.blindMode);
+      document.getElementById('blindModeLabel').textContent = state.blindMode ? 'Blind: On' : 'Blind Mode';
+      document.getElementById('compareCountBadge').textContent = state.compareIds.length;
+
+      if (state.nav === 'overview') renderOverview();
+      if (state.nav === 'talent') renderTalentPool();
+      if (state.nav === 'jobs') renderJobsWorkspace();
+      if (state.nav === 'interview') renderInterviewSelectors();
+      if (state.nav === 'copilot') renderChat();
+      if (state.nav === 'analytics') renderAnalytics();
+      lucide.createIcons();
+    }
+
+    // ==================== 1. OVERVIEW ====================
+    function renderOverview() {
+      const m = state.metrics;
+      const kpis = [
+        ['Total Candidates', m.total_candidates ?? 0, 'users'],
+        ['Active Jobs', m.active_jobs ?? 0, 'briefcase'],
+        ['Evaluated', m.candidates_evaluated ?? 0, 'check-circle-2'],
+        ['Strong Matches', m.strong_matches ?? 0, 'award'],
+        ['Interviews', m.interviews_conducted ?? 0, 'mic'],
+        ['Pending Reports', m.pending_evaluations ?? 0, 'clock']
+      ];
+      document.getElementById('overviewKpis').innerHTML = kpis.map(([lbl, val, ic]) => `
+        <div class="panel p-4 flex flex-col justify-between gap-2">
+          <div class="flex items-center justify-between text-ink-400">
+            <span class="text-[11px] font-medium">${lbl}</span>
+            <i data-lucide="${ic}" class="w-3.5 h-3.5 text-accent-200"></i>
+          </div>
+          <div class="font-display text-2xl font-bold text-white tabular">${val}</div>
+        </div>
+      `).join('');
+
+      const steps = [
+        ['1. Upload Resumes', 'Add PDF or DOCX candidate resumes.', m.total_candidates > 0, 'upload', 'jobs'],
+        ['2. Analyze Job Description', 'Extract mandatory and preferred requirements.', m.active_jobs > 0, 'file-text', 'jobs'],
+        ['3. Match Candidates', 'Evaluate candidates against role criteria.', m.candidates_evaluated > 0, 'git-merge', 'jobs'],
+        ['4. Review AI Insights', 'Inspect evidence, skills, and summaries.', m.strong_matches > 0, 'sparkles', 'talent'],
+        ['5. Conduct Interviews', 'Use tailored questions and live follow-ups.', m.interviews_conducted > 0, 'mic', 'interview'],
+        ['6. Evaluation Reports', 'Generate and export structured reports.', m.reports_generated > 0, 'file-check', 'interview']
+      ];
+      document.getElementById('workflowSteps').innerHTML = steps.map(([title, desc, done, ic, target]) => `
+        <button type="button" data-goto="${target}" class="panel panel-interactive p-4 text-left flex items-start gap-3">
+          <div class="w-8 h-8 rounded-lg ${done ? 'bg-[#49DE50]/15 text-[#49DE50]' : 'bg-white/[0.05] text-ink-400'} flex items-center justify-center flex-shrink-0">
+            <i data-lucide="${done ? 'check' : ic}" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-white">${title}</span>
+              <span class="text-[10px] font-medium ${done ? 'text-[#49DE50]' : 'text-ink-400'}">${done ? 'Ready' : 'Pending'}</span>
+            </div>
+            <p class="text-[11px] text-ink-400 mt-0.5">${desc}</p>
+          </div>
+        </button>
+      `).join('');
+
+      const actEl = document.getElementById('overviewActivity');
+      if (!state.recentActivity.length) {
+        actEl.innerHTML = '<div class="text-xs text-ink-400 py-8 text-center">Activity will appear here as you upload resumes, analyze jobs, and run evaluations.</div>';
+      } else {
+        actEl.innerHTML = state.recentActivity.map(a => `
+          <div class="p-2.5 rounded-lg bg-white/[0.03] border border-white/[0.06] text-xs flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-medium text-white">${esc(friendlyAction(a.action))}</div>
+              <div class="text-[11px] text-ink-400 truncate">${esc(a.ai_insight || a.extracted_info || a.source_ref)}</div>
+            </div>
+            <span class="text-[10px] text-ink-400 flex-shrink-0">${esc((a.created_at || '').slice(11,16))}</span>
+          </div>
+        `).join('');
+      }
+
+      const jEl = document.getElementById('overviewJobs');
+      jEl.innerHTML = state.jobs.length
+        ? state.jobs.slice(0,4).map(j => `
+          <button type="button" data-goto="jobs" class="w-full text-left p-2.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.06] transition">
+            <div class="text-xs font-semibold text-white truncate">${esc(j.title)}</div>
+            <div class="text-[11px] text-ink-400">${(j.required_skills || []).length} mandatory skills · ${j.min_experience || 0}+ yrs</div>
+          </button>`).join('')
+        : '<div class="text-xs text-ink-400 py-6 text-center">No jobs saved yet. Create your first job description to start matching.</div>';
+
+      const hEl = document.getElementById('overviewHighlights');
+      const items = state.rankings.length ? state.rankings.slice(0,4).map(r => ({ c: r.candidate, score: r.final_score })) : state.candidates.slice(0,4).map(c => ({ c, score: null }));
+      hEl.innerHTML = items.length
+        ? items.map((it, i) => `
+          <button type="button" data-open-profile="${it.c.id}" class="w-full text-left p-2.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.06] flex items-center justify-between gap-2 transition">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-white truncate">${esc(cName(it.c, i+1))}</div>
+              <div class="text-[11px] text-ink-400 truncate">${(it.c.skills || []).slice(0,3).map(esc).join(', ') || 'Profile parsed'}</div>
+            </div>
+            <span class="text-xs font-semibold ${it.score != null ? scoreClass(it.score) : 'text-ink-400'}">${it.score != null ? it.score + '%' : it.c.years_experience + 'y'}</span>
+          </button>`).join('')
+        : '<div class="text-xs text-ink-400 py-6 text-center">Upload resumes to see top candidate highlights.</div>';
+    }
+
+    // ==================== 2. TALENT POOL ====================
+    function renderTalentPool() {
+      ['list','discovery','compare'].forEach(t => {
+        document.getElementById(`talent-${t}`).classList.toggle('hidden', state.talentTab !== t);
+      });
+      document.querySelectorAll('.talent-subtab').forEach(b => {
+        b.classList.toggle('subtab-active', b.dataset.talentTab === state.talentTab);
+        b.classList.toggle('text-ink-400', b.dataset.talentTab !== state.talentTab);
+      });
+
+      const jobSel = document.getElementById('tpJobSelect');
+      jobSel.innerHTML = state.jobs.length
+        ? state.jobs.map(j => `<option value="${j.id}" ${j.id === state.activeJobId ? 'selected' : ''}>${esc(j.title)}</option>`).join('')
+        : '<option value="">No active job</option>';
+
+      if (state.talentTab === 'list') renderTalentList();
+      if (state.talentTab === 'compare') renderCompare();
+    }
+
+    function renderTalentList() {
+      const q = document.getElementById('tpSearchInput').value.trim().toLowerCase();
+      const sk = document.getElementById('tpSkillFilter').value.trim().toLowerCase();
+      const minExp = Number(document.getElementById('tpExpFilter').value || 0);
+      const sort = document.getElementById('tpSortSelect').value;
+
+      const matchMap = Object.fromEntries(state.rankings.map(r => [r.candidate.id, r]));
+      let items = state.candidates.map((c, idx) => ({ c, match: matchMap[c.id] || null, idx: idx + 1 }));
+
+      items = items.filter(({ c, match }) => {
+        if (minExp > 0 && (c.years_experience || 0) < minExp) return false;
+        if (sk && !(c.skills || []).some(s => s.toLowerCase().includes(sk))) return false;
+        if (q) {
+          const hay = `${cName(c)} ${cEmail(c)} ${(c.skills || []).join(' ')}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        if (state.tpGroup === 'strong' && (!match || match.final_score < 70)) return false;
+        if (state.tpGroup === 'partial' && (!match || match.grouping !== 'Partial requirement alignment')) return false;
+        if (state.tpGroup === 'validation' && (!match || match.grouping !== 'Requires further validation')) return false;
+        return true;
+      });
+
+      items.sort((a, b) => {
+        if (sort === 'exp') return (b.c.years_experience || 0) - (a.c.years_experience || 0);
+        if (sort === 'name') return cName(a.c).localeCompare(cName(b.c));
+        return ((b.match?.final_score ?? -1) - (a.match?.final_score ?? -1));
+      });
+
+      document.getElementById('tpResultCount').textContent = `${items.length} candidate(s)`;
+      const grid = document.getElementById('tpCandidateGrid');
+      if (!items.length) {
+        grid.innerHTML = `<div class="col-span-full panel p-10 text-center text-xs text-ink-400">No candidates match your current filters.</div>`;
+        return;
+      }
+
+      const circ = 2 * Math.PI * 18;
+      grid.innerHTML = items.map(({ c, match, idx }) => {
+        const isCmp = state.compareIds.includes(c.id);
+        const sVal = match ? match.final_score : 0;
+        const offset = circ - (sVal / 100) * circ;
+        return `
+          <div class="panel panel-interactive p-5 flex flex-col justify-between gap-4">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-surface-3 border border-white/10 flex items-center justify-center text-xs font-bold text-accent-200 flex-shrink-0">${esc(cInit(c, idx))}</div>
+                <div class="min-w-0">
+                  <div class="text-sm font-bold text-white truncate">${esc(cName(c, idx))}</div>
+                  <div class="text-[11px] text-ink-400 truncate">${esc(cEmail(c))} · ${c.years_experience || 0} yrs</div>
+                </div>
+              </div>
+              ${match ? `
+                <div class="relative w-11 h-11 flex-shrink-0 flex items-center justify-center">
+                  <svg class="w-11 h-11" viewBox="0 0 44 44">
+                    <circle cx="22" cy="22" r="18" stroke="rgba(255,255,255,0.08)" stroke-width="3" fill="none"/>
+                    <circle class="score-ring-progress" cx="22" cy="22" r="18" stroke="${scoreColor(sVal)}" stroke-width="3" stroke-linecap="round" fill="none" stroke-dasharray="${circ}" stroke-dashoffset="${offset}"/>
+                  </svg>
+                  <span class="absolute text-[10px] font-bold text-white tabular">${sVal}%</span>
+                </div>` : ''}
+            </div>
+
+            ${match ? `<div class="text-[11px] px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/10 text-accent-100 w-fit">${esc(match.grouping)}</div>` : ''}
+
+            <div class="flex flex-wrap gap-1.5">
+              ${(c.skills || []).slice(0,5).map(s => `<span class="px-2 py-0.5 rounded-md text-[11px] bg-white/[0.05] text-ink-200 border border-white/[0.08]">${esc(s)}</span>`).join('') || '<span class="text-[11px] text-ink-400">No skills extracted</span>'}
+            </div>
+
+            <div class="pt-3 border-t border-white/[0.07] flex items-center justify-between gap-2">
+              <button type="button" data-toggle-cmp="${c.id}" ${match ? '' : 'disabled'} class="px-3 py-1.5 rounded-full text-[11px] font-semibold border transition ${isCmp ? 'bg-accent-200/15 border-accent-200/40 text-accent-100' : 'bg-white/[0.03] border-white/10 text-ink-400 hover:text-white disabled:opacity-35'}">${isCmp ? 'Comparing' : 'Compare'}</button>
+              <button type="button" data-open-profile="${c.id}" class="btn-primary px-4 py-1.5 rounded-full text-xs">View Profile</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderCompare() {
+      const picker = document.getElementById('comparePicker');
+      picker.innerHTML = state.rankings.length
+        ? `<span class="text-xs text-ink-400 mr-1">Compare (up to 4):</span>` + state.rankings.map((r, i) => {
+            const act = state.compareIds.includes(r.candidate.id);
+            return `<button type="button" data-toggle-cmp="${r.candidate.id}" class="px-3 py-1 rounded-full text-xs font-semibold border transition ${act ? 'bg-accent-200 text-surface-0 border-accent-200' : 'bg-white/[0.04] text-ink-200 border-white/10'}">${esc(cName(r.candidate, i+1))} (${r.final_score}%)</button>`;
+          }).join('')
+        : '<span class="text-xs text-ink-400">Run candidate matching in Jobs &amp; Matching to enable comparisons.</span>';
+
+      const selected = state.rankings.map((r,i) => ({ ...r, rank: i+1 })).filter(r => state.compareIds.includes(r.candidate.id));
+      document.getElementById('compareEmptyState').classList.toggle('hidden', selected.length > 0);
+      document.getElementById('compareContent').classList.toggle('hidden', selected.length === 0);
+      if (!selected.length) return;
+
+      document.getElementById('compareTableHead').innerHTML = `<tr><th class="py-2 pr-4">Criterion</th>${selected.map(r => `<th class="py-2 px-3 text-white font-bold">${esc(cName(r.candidate, r.rank))}</th>`).join('')}</tr>`;
+      const rows = [
+        ['Overall Alignment', ...selected.map(r => `<span class="font-bold ${scoreClass(r.final_score)}">${r.final_score}%</span>`)],
+        ['Grouping', ...selected.map(r => esc(r.grouping))],
+        ['Skill Match', ...selected.map(r => `${r.skill_score}%`)],
+        ['Relevance', ...selected.map(r => `${r.semantic_score}%`)],
+        ['Experience', ...selected.map(r => `${r.experience_score}% (${r.candidate.years_experience}y)`)],
+        ['Missing Mandatory', ...selected.map(r => r.missing_skills.length ? esc(r.missing_skills.join(', ')) : '<span class="text-[#49DE50]">None</span>')]
+      ];
+      document.getElementById('compareTableBody').innerHTML = rows.map(row => `<tr><td class="py-2.5 pr-4 text-ink-400 font-medium">${row[0]}</td>${row.slice(1).map(cell => `<td class="py-2.5 px-3 text-ink-200">${cell}</td>`).join('')}</tr>`).join('');
+
+      const palette = ['#CAC5FE','#49DE50','#F5B74F','#F75353'];
+      if (charts.radar) charts.radar.destroy();
+      charts.radar = new Chart(document.getElementById('compareRadarChart').getContext('2d'), {
+        type: 'radar',
+        data: {
+          labels: ['Skills', 'Relevance', 'Experience', 'Overall'],
+          datasets: selected.map((r, i) => ({
+            label: cName(r.candidate, r.rank),
+            data: [r.skill_score, r.semantic_score, r.experience_score, r.final_score],
+            borderColor: palette[i % 4],
+            backgroundColor: palette[i % 4] + '26',
+            borderWidth: 2
+          }))
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: { r: { min:0, max:100, ticks:{ color:'#8A94A8', backdropColor:'transparent' }, grid:{ color:'rgba(255,255,255,0.07)' }, pointLabels:{ color:'#CBD5E1' } } },
+          plugins: { legend: { labels: { color:'#CBD5E1', font:{ size:11 } } } }
+        }
+      });
+    }
+
+    // ==================== 3. JOBS & MATCHING ====================
+    function renderJobsWorkspace() {
+      document.getElementById('jmCandCount').textContent = state.candidates.length;
+      document.getElementById('jmRosterList').innerHTML = state.candidates.length
+        ? state.candidates.map((c,i) => `
+          <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-[#0A0C12] border border-white/[0.06] text-xs">
+            <span class="text-white font-medium truncate">${esc(cName(c,i+1))} <span class="text-ink-400">· ${c.years_experience || 0}y</span></span>
+            <button type="button" data-open-profile="${c.id}" class="text-accent-200 hover:underline">Profile</button>
+          </div>`).join('')
+        : '<div class="text-xs text-ink-400 py-3 text-center">No resumes uploaded yet.</div>';
+
+      document.getElementById('jmJobsCount').textContent = state.jobs.length;
+      document.getElementById('jmJobsList').innerHTML = state.jobs.length
+        ? state.jobs.map(j => `
+          <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-[#0A0C12] border ${j.id === state.activeJobId ? 'border-accent-200/40' : 'border-white/[0.06]'} text-xs">
+            <div class="min-w-0">
+              <div class="text-white font-semibold truncate">${esc(j.title)}</div>
+              <div class="text-[11px] text-ink-400">${(j.required_skills || []).length} mandatory · ${(j.preferred_skills || []).length} preferred</div>
+            </div>
+            <button type="button" data-run-job="${j.id}" class="btn-ghost px-3 py-1 rounded-full text-[11px]">Match</button>
+          </div>`).join('')
+        : '<div class="text-xs text-ink-400 py-3 text-center">No jobs created yet.</div>';
+
+      const sel = document.getElementById('jmMatchJobSelect');
+      sel.innerHTML = state.jobs.length
+        ? state.jobs.map(j => `<option value="${j.id}" ${j.id === state.activeJobId ? 'selected' : ''}>${esc(j.title)}</option>`).join('')
+        : '<option value="">No saved jobs</option>';
+
+      const mEl = document.getElementById('jmMatchResults');
+      if (!state.rankings.length) {
+        mEl.innerHTML = '<div class="text-xs text-ink-400 py-6 text-center bg-[#0A0C12] rounded-xl border border-white/[0.06]">Select a job and click <strong>Run Matching</strong> to evaluate candidates with evidence.</div>';
+      } else {
+        mEl.innerHTML = state.rankings.map((r, i) => `
+          <div class="p-4 rounded-xl bg-[#0A0C12] border border-white/[0.07] space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="font-bold text-white">${esc(cName(r.candidate, i+1))}</span>
+                <span class="text-[11px] px-2 py-0.5 rounded-full bg-white/[0.05] text-accent-100">${esc(r.grouping)}</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="text-sm font-bold ${scoreClass(r.final_score)}">${r.final_score}%</span>
+                <button type="button" data-open-profile="${r.candidate.id}" class="text-xs text-accent-200 hover:underline">Evidence</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5 text-[11px]">
+              ${(r.matched_skills || []).slice(0,6).map(s => `<span class="px-2 py-0.5 rounded bg-[#49DE50]/10 text-[#49DE50]">✓ ${esc(s)}</span>`).join('')}
+              ${(r.missing_skills || []).slice(0,4).map(s => `<span class="px-2 py-0.5 rounded bg-[#F75353]/10 text-rose-300">− ${esc(s)}</span>`).join('')}
+            </div>
+          </div>`).join('');
+      }
+    }
+
+    // ==================== 4. INTERVIEW INTELLIGENCE ====================
+    function renderInterviewSelectors() {
+      const cs = document.getElementById('ivCandidateSelect');
+      const js = document.getElementById('ivJobSelect');
+      cs.innerHTML = state.candidates.length
+        ? state.candidates.map((c,i) => `<option value="${c.id}" ${c.id === state.activeCandidateId ? 'selected' : ''}>${esc(cName(c,i+1))}</option>`).join('')
+        : '<option value="">No candidates</option>';
+      js.innerHTML = state.jobs.length
+        ? state.jobs.map(j => `<option value="${j.id}" ${j.id === state.activeJobId ? 'selected' : ''}>${esc(j.title)}</option>`).join('')
+        : '<option value="">No jobs</option>';
+      ['prep','assistant','notes','report'].forEach(t => document.getElementById(`iv-${t}`).classList.toggle('hidden', state.ivTab !== t));
+      document.querySelectorAll('.iv-subtab').forEach(b => {
+        b.classList.toggle('subtab-active', b.dataset.ivTab === state.ivTab);
+        b.classList.toggle('text-ink-400', b.dataset.ivTab !== state.ivTab);
+      });
+    }
+
+    // ==================== 5. AI COPILOT ====================
+    function renderChat() {
+      const box = document.getElementById('chatMessages');
+      if (!state.chatHistory.length) {
+        box.innerHTML = `<div class="text-center py-12 space-y-2">
+          <div class="text-sm font-semibold text-white">Ask HireFlow AI anything about your candidates</div>
+          <div class="text-xs text-ink-400">Answers are grounded strictly in your uploaded resumes with direct source references.</div>
+        </div>`;
+        return;
+      }
+      box.innerHTML = state.chatHistory.map(t => `
+        <div class="space-y-3">
+          <div class="flex justify-end"><div class="max-w-xl px-4 py-2.5 rounded-2xl bg-accent-200/15 border border-accent-200/30 text-sm text-white">${esc(t.question)}</div></div>
+          <div class="p-4 rounded-2xl bg-[#0A0C12] border border-white/[0.08] space-y-3">
+            <div class="text-xs font-semibold text-accent-200 flex items-center gap-1.5"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i> HireFlow AI</div>
+            <div class="text-sm text-ink-200 leading-relaxed whitespace-pre-wrap">${esc(t.answer)}</div>
+            ${(t.sources && t.sources.length) ? `
+              <div class="pt-3 border-t border-white/[0.07] space-y-2">
+                <div class="text-[11px] font-medium text-ink-400">Referenced Candidate Resumes (${t.sources.length})</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  ${t.sources.map(s => `
+                    <div class="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.07] text-[11px]">
+                      <div class="font-semibold text-white">${esc(state.blindMode ? 'Candidate Reference' : s.name)} <span class="text-[#49DE50]">(${esc(s.similarity)}%)</span></div>
+                      <div class="text-ink-200/80 mt-1 line-clamp-2">${esc(s.chunk_text)}</div>
+                    </div>`).join('')}
+                </div>
+              </div>` : ''}
+          </div>
+        </div>`).join('');
+      box.scrollTop = box.scrollHeight;
+      lucide.createIcons();
+    }
+
+    // ==================== 6. ANALYTICS ====================
+    function renderAnalytics() {
+      const hasData = state.candidates.length > 0;
+      document.getElementById('analyticsEmpty').classList.toggle('hidden', hasData);
+      document.getElementById('analyticsGrid').classList.toggle('hidden', !hasData);
+      if (!hasData) return;
+
+      const scoreBuckets = [0,0,0,0];
+      state.rankings.forEach(r => {
+        if (r.final_score >= 85) scoreBuckets[0]++;
+        else if (r.final_score >= 70) scoreBuckets[1]++;
+        else if (r.final_score >= 50) scoreBuckets[2]++;
+        else scoreBuckets[3]++;
+      });
+      if (charts.dist) charts.dist.destroy();
+      charts.dist = new Chart(document.getElementById('scoreDistChart').getContext('2d'), {
+        type: 'bar',
+        data: { labels: ['85–100%', '70–84%', '50–69%', '< 50%'], datasets: [{ data: scoreBuckets, backgroundColor: ['#49DE50','#CAC5FE','#F5B74F','#F75353'], borderRadius: 6 }] },
+        options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false } }, scales:{ y:{ beginAtZero:true, ticks:{ stepSize:1, color:'#8A94A8' }, grid:{ color:'rgba(255,255,255,0.05)' } }, x:{ ticks:{ color:'#CBD5E1' }, grid:{ display:false } } } }
+      });
+
+      const activeJob = state.jobs.find(j => j.id === state.activeJobId) || state.jobs[0];
+      const reqSkills = activeJob ? (activeJob.required_skills || []).slice(0,10) : [];
+      const coverage = reqSkills.map(sk => Math.round((state.candidates.filter(c => (c.skills || []).some(s => s.toLowerCase() === sk.toLowerCase())).length / state.candidates.length) * 100));
+      if (charts.skill) charts.skill.destroy();
+      charts.skill = new Chart(document.getElementById('skillGapChart').getContext('2d'), {
+        type: 'bar',
+        data: { labels: reqSkills.length ? reqSkills : ['Create a job'], datasets: [{ data: reqSkills.length ? coverage : [0], backgroundColor:'#CAC5FE', borderRadius: 5 }] },
+        options: { indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false } }, scales:{ x:{ min:0, max:100, ticks:{ color:'#8A94A8', callback:v=>v+'%' }, grid:{ color:'rgba(255,255,255,0.05)' } }, y:{ ticks:{ color:'#CBD5E1' }, grid:{ display:false } } } }
+      });
+
+      const expBuckets = [0,0,0,0];
+      state.candidates.forEach(c => {
+        const y = c.years_experience || 0;
+        if (y < 2) expBuckets[0]++; else if (y < 4) expBuckets[1]++; else if (y < 6) expBuckets[2]++; else expBuckets[3]++;
+      });
+      if (charts.exp) charts.exp.destroy();
+      charts.exp = new Chart(document.getElementById('expDistChart').getContext('2d'), {
+        type: 'bar',
+        data: { labels: ['0–1.9 yrs', '2–3.9 yrs', '4–5.9 yrs', '6+ yrs'], datasets: [{ data: expBuckets, backgroundColor:'#9B92FF', borderRadius: 6 }] },
+        options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false } }, scales:{ y:{ beginAtZero:true, ticks:{ stepSize:1, color:'#8A94A8' }, grid:{ color:'rgba(255,255,255,0.05)' } }, x:{ ticks:{ color:'#CBD5E1' }, grid:{ display:false } } } }
+      });
+
+      const freq = {};
+      state.candidates.forEach(c => (c.skills || []).forEach(s => { freq[s] = (freq[s] || 0) + 1; }));
+      const top = Object.entries(freq).sort((a,b) => b[1]-a[1]).slice(0,8);
+      if (charts.topSkills) charts.topSkills.destroy();
+      charts.topSkills = new Chart(document.getElementById('topSkillsChart').getContext('2d'), {
+        type: 'bar',
+        data: { labels: top.map(x => x[0]), datasets: [{ data: top.map(x => x[1]), backgroundColor:'#49DE50', borderRadius: 5 }] },
+        options: { indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false } }, scales:{ x:{ beginAtZero:true, ticks:{ stepSize:1, color:'#8A94A8' }, grid:{ color:'rgba(255,255,255,0.05)' } }, y:{ ticks:{ color:'#CBD5E1' }, grid:{ display:false } } } }
+      });
+    }
+
+    // ==================== CANDIDATE PROFILE MODAL ====================
+    function openProfileModal(cid) {
+      const c = state.candidates.find(x => x.id === Number(cid));
+      if (!c) return;
+      state.activeCandidateId = c.id;
+      const match = state.rankings.find(r => r.candidate.id === c.id);
+
+      document.getElementById('pmAvatar').textContent = cInit(c);
+      document.getElementById('pmName').textContent = cName(c);
+      document.getElementById('pmBadge').textContent = match ? `${match.final_score}% · ${match.grouping}` : `${c.years_experience || 0} yrs exp`;
+      document.getElementById('pmSub').textContent = `${cEmail(c)} · ${cPhone(c)} · ${c.filename}`;
+
+      const listHtml = (arr, empty) => (arr && arr.length) ? `<ul class="space-y-1 text-xs text-ink-200 list-disc pl-4">${arr.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p class="text-xs text-ink-400">${empty}</p>`;
+      const reqChecks = match?.match_details?.requirement_checks || [];
+
+      document.getElementById('pmBody').innerHTML = `
+        <div id="pmAiSummaryBox" class="hidden p-4 rounded-xl bg-accent-200/10 border border-accent-200/25 space-y-2 text-xs"></div>
+        ${reqChecks.length ? `
+          <div class="space-y-2">
+            <h4 class="text-xs font-bold text-white">Requirement Alignment &amp; Evidence</h4>
+            <div class="space-y-1.5">
+              ${reqChecks.slice(0,10).map(rc => `
+                <div class="p-2.5 rounded-lg bg-[#11131C] border border-white/[0.07] text-xs">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-semibold text-white">${esc(rc.requirement)}</span>
+                    <span class="text-[10px] uppercase font-semibold ${rc.status==='matched'?'text-[#49DE50]':rc.status==='missing'?'text-[#F75353]':'text-[#F5B74F]'}">${esc(rc.status)}</span>
+                  </div>
+                  <div class="text-[11px] text-ink-400 mt-0.5">${esc(rc.evidence || rc.explanation)}</div>
+                </div>`).join('')}
+            </div>
+          </div>` : ''}
+        <div class="p-4 rounded-xl bg-[#11131C] border border-white/[0.07] space-y-2">
+          <h4 class="text-xs font-bold text-white">Skills</h4>
+          <div class="flex flex-wrap gap-1.5">${(c.skills || []).map(s => `<span class="px-2.5 py-0.5 rounded-md text-xs bg-white/[0.05] text-ink-200">${esc(s)}</span>`).join('') || '<span class="text-xs text-ink-400">None extracted</span>'}</div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl bg-[#11131C] border border-white/[0.07] space-y-2"><h4 class="text-xs font-bold text-white">Experience</h4>${listHtml(c.experience,'No experience extracted.')}</div>
+          <div class="p-4 rounded-xl bg-[#11131C] border border-white/[0.07] space-y-2"><h4 class="text-xs font-bold text-white">Education</h4>${listHtml(c.education,'No education extracted.')}</div>
+          <div class="p-4 rounded-xl bg-[#11131C] border border-white/[0.07] space-y-2 sm:col-span-2"><h4 class="text-xs font-bold text-white">Projects</h4>${listHtml(c.projects,'No projects extracted.')}</div>
+        </div>
+      `;
+      document.getElementById('pmAiSummaryBtn').classList.toggle('hidden', !state.activeJobId);
+      const modal = document.getElementById('profileModal');
+      modal.classList.remove('hidden'); modal.classList.add('modal-open');
+      lucide.createIcons();
+    }
+
+    async function openSystemModal() {
+      const m = document.getElementById('systemModal');
+      m.classList.remove('hidden'); m.classList.add('modal-open');
+      document.getElementById('sysMetaGrid').innerHTML = [
+        ['AI Provider', state.aiAvailable ? 'Google Gemini (Configured)' : 'Key Missing'],
+        ['Active Text Model', state.systemInfo.active_model || 'Auto-selected on first prompt'],
+        ['Embedding Engine', 'all-MiniLM-L6-v2 + FAISS'],
+        ['Resume Parsing', 'pdfplumber + python-docx + spaCy'],
+        ['Grouping Engine', 'K-Means + Rule-Based Alignment'],
+        ['Auth Protection', state.systemInfo.auth_enabled ? 'Token Enabled' : 'Local Mode']
+      ].map(([k,v]) => `<div class="p-3 rounded-xl bg-[#11131C] border border-white/[0.07]"><div class="text-[10px] text-ink-400 uppercase">${k}</div><div class="text-xs text-white font-semibold mt-0.5">${esc(v)}</div></div>`).join('');
+      await refreshSysAudit();
+    }
+
+    async function refreshSysAudit() {
+      const data = await api('/api/audit?limit=40');
+      const el = document.getElementById('sysAuditList');
+      el.innerHTML = (data.logs || []).length
+        ? data.logs.map(l => `<div class="p-2.5 rounded-lg bg-[#11131C] border border-white/[0.06] flex items-start justify-between gap-2"><div><span class="font-semibold text-accent-200">${esc(friendlyAction(l.action))}</span><div class="text-ink-400 mt-0.5">${esc(l.ai_insight || l.extracted_info)}</div></div><span class="text-[10px] text-ink-400 flex-shrink-0">${esc(l.model_version)}</span></div>`).join('')
+        : '<div class="text-ink-400 py-4 text-center">No audit entries yet.</div>';
+    }
+
+    async function runMatch(jobId, btn = null) {
+      if (!jobId) { showToast('Create a job description first'); return; }
+      if (!state.candidates.length) { showToast('Upload resumes first'); return; }
+      setBtnLoading(btn, true, 'Matching...');
+      try {
+        const data = await api('/api/rank', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ job_id: Number(jobId) }) });
+        state.activeJobId = Number(jobId);
+        state.rankings = data.rankings || [];
+        await loadState(Number(jobId));
+        showToast(`Evaluated ${state.rankings.length} candidate(s)`);
+      } catch (e) { showToast(e.message); } finally { setBtnLoading(btn, false); }
+    }
+
+    // ==================== EVENT WIRING ====================
+    function init() {
+      document.getElementById('brandHomeBtn').onclick = () => goTo('overview');
+      document.body.addEventListener('click', (e) => {
+        const nav = e.target.closest('[data-nav]'); if (nav) return goTo(nav.dataset.nav);
+        const gt = e.target.closest('[data-goto]'); if (gt) return goTo(gt.dataset.goto);
+        const prof = e.target.closest('[data-open-profile]'); if (prof) return openProfileModal(prof.dataset.openProfile);
+        const rj = e.target.closest('[data-run-job]'); if (rj) return runMatch(rj.dataset.runJob, rj);
+        const cmp = e.target.closest('[data-toggle-cmp]');
+        if (cmp) {
+          const id = Number(cmp.dataset.toggleCmp);
+          if (state.compareIds.includes(id)) state.compareIds = state.compareIds.filter(x => x !== id);
+          else if (state.compareIds.length < 4) state.compareIds.push(id);
+          else return showToast('You can compare up to 4 candidates');
+          renderTalentPool();
+          document.getElementById('compareCountBadge').textContent = state.compareIds.length;
+        }
+      });
+
+      window.addEventListener('resize', updateNavIndicator);
+      document.getElementById('mobileMenuBtn').onclick = () => document.getElementById('mobileNav').classList.toggle('hidden');
+
+      const toggleBlind = () => { state.blindMode = !state.blindMode; renderActiveView(); showToast(state.blindMode ? 'Blind Mode enabled' : 'Blind Mode disabled'); };
+      document.getElementById('blindModeBtn').onclick = toggleBlind;
+      document.getElementById('blindTurnOffBtn').onclick = toggleBlind;
+      document.getElementById('exportCsvBtn').onclick = () => {
+        if (!state.activeJobId || !state.rankings.length) return showToast('Run candidate matching before exporting');
+        window.location.href = `/api/export/${state.activeJobId}`;
+      };
+      document.getElementById('systemInfoBtn').onclick = openSystemModal;
+      document.getElementById('openAuditFromOverviewBtn').onclick = openSystemModal;
+      document.getElementById('sysCloseBtn').onclick = () => document.getElementById('systemModal').classList.add('hidden');
+      document.getElementById('sysRefreshAuditBtn').onclick = refreshSysAudit;
+
+      document.querySelectorAll('.talent-subtab').forEach(b => b.onclick = () => { state.talentTab = b.dataset.talentTab; renderTalentPool(); lucide.createIcons(); });
+      document.querySelectorAll('.iv-subtab').forEach(b => b.onclick = () => { state.ivTab = b.dataset.ivTab; renderInterviewSelectors(); });
+      document.querySelectorAll('.tp-group-chip').forEach(b => b.onclick = () => {
+        state.tpGroup = b.dataset.tpGroup;
+        document.querySelectorAll('.tp-group-chip').forEach(x => {
+          const act = x.dataset.tpGroup === state.tpGroup;
+          x.className = act ? 'tp-group-chip px-3 py-1 rounded-full text-xs font-semibold bg-accent-200 text-surface-0' : 'tp-group-chip px-3 py-1 rounded-full text-xs font-semibold bg-white/[0.04] border border-white/10 text-ink-400 hover:text-white';
+        });
+        renderTalentList();
+      });
+
+      ['tpSearchInput','tpSkillFilter'].forEach(id => document.getElementById(id).oninput = renderTalentList);
+      ['tpExpFilter','tpSortSelect'].forEach(id => document.getElementById(id).onchange = renderTalentList);
+      document.getElementById('tpJobSelect').onchange = (e) => e.target.value && loadState(Number(e.target.value));
+
+      // Upload & JD
+      const dz = document.getElementById('dropZone'), fi = document.getElementById('resumeFileInput');
+      const renderQueue = () => {
+        const box = document.getElementById('queuedFilesBox');
+        box.classList.toggle('hidden', !state.queuedFiles.length);
+        box.innerHTML = state.queuedFiles.map(f => `<div class="px-3 py-1.5 rounded-lg bg-[#0A0C12] border border-white/10 text-xs text-ink-200 flex justify-between"><span>${esc(f.name)}</span><span class="text-[#49DE50]">Ready</span></div>`).join('');
+      };
+      dz.onclick = () => fi.click();
+      fi.onchange = (e) => { state.queuedFiles.push(...Array.from(e.target.files)); renderQueue(); };
+      dz.ondragover = (e) => { e.preventDefault(); dz.classList.add('dropzone-active'); };
+      dz.ondragleave = () => dz.classList.remove('dropzone-active');
+      dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove('dropzone-active'); state.queuedFiles.push(...Array.from(e.dataTransfer.files)); renderQueue(); };
+
+      document.getElementById('processResumesBtn').onclick = async (e) => {
+        if (!state.queuedFiles.length) return showToast('Select at least one PDF or DOCX file');
+        const btn = e.currentTarget; setBtnLoading(btn, true, 'Processing...');
+        try {
+          const fd = new FormData();
+          state.queuedFiles.forEach(f => fd.append('files', f));
+          const data = await api('/api/resumes/upload', { method:'POST', body: fd });
+          state.queuedFiles = []; fi.value = ''; renderQueue();
+          const stBox = document.getElementById('uploadStatusBox');
+          stBox.classList.remove('hidden');
+          stBox.innerHTML = `<div class="text-[#49DE50]">Processed ${data.parsed.length} resume(s)</div>` +
+            (data.duplicates.length ? `<div class="text-[#F5B74F]">Skipped ${data.duplicates.length} duplicate(s)</div>` : '') +
+            (data.errors.length ? `<div class="text-[#F75353]">${data.errors.map(x => esc(x.filename+': '+x.error)).join('<br/>')}</div>` : '');
+          await loadState(state.activeJobId);
+        } catch (err) { showToast(err.message); } finally { setBtnLoading(btn, false); }
+      };
+
+      document.getElementById('clearAllDataBtn').onclick = async () => {
+        await api('/api/data', { method:'DELETE' });
+        state.chatHistory = []; state.compareIds = [];
+        await loadState(null); showToast('Workspace reset');
+      };
+
+      document.getElementById('analyzeJobBtn').onclick = async (e) => {
+        const title = document.getElementById('jdTitleInput').value.trim();
+        const raw_text = document.getElementById('jdDescInput').value.trim();
+        const use_ai = document.getElementById('jdUseAiChk').checked;
+        if (!raw_text) return showToast('Paste a job description first');
+        const btn = e.currentTarget; setBtnLoading(btn, true, 'Analyzing...');
+        try {
+          const data = await api('/api/jobs', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ title, raw_text, use_ai }) });
+          const j = data.job;
+          const rb = document.getElementById('jdResultBox'); rb.classList.remove('hidden');
+          rb.innerHTML = `<div class="font-semibold text-[#49DE50]">Saved: ${esc(j.title)}</div><div class="text-ink-400">Mandatory (${j.required_skills.length}): <span class="text-ink-200">${esc(j.required_skills.join(', ') || '—')}</span></div><div class="text-ink-400">Preferred (${j.preferred_skills.length}): <span class="text-ink-200">${esc(j.preferred_skills.join(', ') || '—')}</span></div><div class="text-ink-400">Min Experience: <span class="text-ink-200">${j.min_experience} yrs</span></div>`;
+          await loadState(j.id); showToast('Job saved & analyzed');
+        } catch (err) { showToast(err.message); } finally { setBtnLoading(btn, false); }
+      };
+
+      document.getElementById('jmRunMatchBtn').onclick = (e) => runMatch(document.getElementById('jmMatchJobSelect').value, e.currentTarget);
+
+      // Search & Discovery
+      document.querySelectorAll('.nl-ex-chip').forEach(c => c.onclick = () => { document.getElementById('nlSearchInput').value = c.dataset.nlEx; document.getElementById('nlSearchBtn').click(); });
+      document.getElementById('nlSearchBtn').onclick = async (e) => {
+        const query = document.getElementById('nlSearchInput').value.trim();
+        if (!query) return showToast('Describe the candidate you are looking for');
+        const btn = e.currentTarget; setBtnLoading(btn, true, 'Searching...');
+        try {
+          const data = await api('/api/search/hybrid', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ query, k: 8, use_semantic: true }) });
+          const meta = document.getElementById('nlSearchMeta');
+          const pf = data.parsed_filters || {};
+          meta.classList.remove('hidden');
+          meta.textContent = `Detected criteria — Skills: ${(pf.required_skills||[]).join(', ')||'Any'} · Excluded: ${(pf.excluded_skills||[]).join(', ')||'None'} · Min Experience: ${pf.min_years||0}y`;
+          document.getElementById('nlSearchResults').innerHTML = data.results.length
+            ? data.results.map((r,i) => `
+              <div class="p-4 rounded-xl bg-[#0A0C12] border border-white/[0.08] space-y-2">
+                <div class="flex items-center justify-between"><span class="font-bold text-white">${esc(cName(r.candidate,i+1))}</span><span class="text-xs font-semibold text-[#49DE50]">${r.similarity}% relevance</span></div>
+                <div class="text-[11px] text-ink-400">${(r.matched_filters||[]).map(esc).join(' · ')}</div>
+                <button type="button" data-open-profile="${r.candidate.id}" class="text-xs text-accent-200 hover:underline">Open profile</button>
+              </div>`).join('')
+            : '<div class="col-span-full text-xs text-ink-400 py-4 text-center">No candidates matched those criteria.</div>';
+        } catch (err) { showToast(err.message); } finally { setBtnLoading(btn, false); }
+      };
+
+      document.getElementById('groupAutoChk').onchange = (e) => document.getElementById('groupManualNum').classList.toggle('hidden', e.target.checked);
+      document.getElementById('runGroupingBtn').onclick = async (e) => {
+        const auto_k = document.getElementById('groupAutoChk').checked;
+        const n_clusters = Number(document.getElementById('groupManualNum').value || 3);
+        const btn = e.currentTarget; setBtnLoading(btn, true, 'Grouping...');
+        try {
+          const data = await api('/api/cluster', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ auto_k, n_clusters }) });
+          const gs = document.getElementById('groupingSummary'); gs.classList.remove('hidden');
+          gs.textContent = `Organized candidates into ${data.n_clusters} distinct talent group(s) based on shared skills and profile similarity.`;
+          document.getElementById('groupingGrid').innerHTML = data.clusters.map(cl => `
+            <div class="p-4 rounded-xl bg-[#0A0C12] border border-white/[0.08] space-y-2.5">
+              <div class="flex items-center justify-between"><span class="font-bold text-white">Talent Group ${cl.cluster_id}</span><span class="text-[11px] text-accent-200">${cl.size} candidate(s) · avg ${cl.avg_experience}y</span></div>
+              <div class="flex flex-wrap gap-1.5">${cl.top_skills.map(s => `<span class="px-2 py-0.5 rounded bg-white/[0.05] text-[11px] text-ink-200">${esc(s)}</span>`).join('')}</div>
+              <div class="space-y-1 pt-2 border-t border-white/[0.06]">${cl.members.map(m => `<div class="text-xs text-ink-200 flex justify-between"><span>${esc(cName(m))}</span><button type="button" data-open-profile="${m.id}" class="text-accent-200 hover:underline text-[11px]">View</button></div>`).join('')}</div>
+            </div>`).join('');
+        } catch (err) { showToast(err.message); } finally { setBtnLoading(btn, false); }
+      };
+
+      // Interview Intelligence
+      document.getElementById('ivGenQuestionsBtn').onclick = async (e) => {
+        const cid = Number(document.getElementById('ivCandidateSelect').value);
+        const jid = Number(document.getElementById('ivJobSelect').value);
+        if (!cid || !jid) return showToast('Select a candidate and job first');
+        const btn = e.currentTarget; setBtnLoading(btn, true, 'Generating...');
+        try {
+          const data = await api('/api/interview/questions', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ candidate_id: cid, job_id: jid, count: 8 }) });
+          state.activeSessionId = data.session_id;
+          document.getElementById('ivQuestionsOut').innerHTML = (data.questions||[]).map((q,i) => `
+            <div class="p-4 rounded-xl bg-[#0A0C12] border border-white/[0.08] space-y-1.5">
+              <div class="flex justify-between gap-2"><span class="px-2 py-0.5 rounded bg-accent-200/15 text-accent-200 text-[10px] uppercase font-semibold">${esc(q.category.replace('_',' '))}</span><span class="text-[10px] text-ink-400">${esc(q.related_requirement)}</span></div>
+              <div class="text-white font-semibold">${i+1}. ${esc(q.question)}</div>
+              <div class="text-[11px] text-ink-400">Why it matters: ${esc(q.why_asked)}</div>
+            </div>`).join('');
+        } catch (err) { showToast(err.message); } finally { setBtnLoading(btn, false); }
+      };
+
+      document.getElementById('ivAnalyzeAnswerBtn').onclick = async (e) => {
+        const cid = Number(document.getElementById('ivCandidateSelect').value);
+        const jid = Number(document.getElementById('ivJobSelect').value);
+        const question = document.getElementById('ivFollowupQuestion').value.trim();
+        const answer = document.getElementById('ivFollowupAnswer').value.trim();
+        if (!cid || !jid || !question || !answer) return showToast('Fill candidate, job, question, and answer');
+        const btn = e.currentTarget; setBtnLoading(btn, true, 'Analyzing...');
+        try {
+          const data = await api('/api/interview/followup', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ candidate_id: cid, job_id: jid, question, answer, session_id: state.activeSessionId }) });
+          const a = data.analysis;
+          document.getElementById('ivFollowupOut').innerHTML = `
+            <div class="p-4 rounded-xl bg-[#0A0C12] border border-white/[0.08] space-y-2 text-xs">
+              <div class="text-accent-200 font-semibold">Response depth: ${esc(a.completeness)}</div>
+              <div class="text-ink-200">${esc(a.answer_assessment)}</div>
+              ${(a.follow_up_questions||[]).map(f => `<div class="p-2.5 rounded-lg bg-white/[0.03]"><div class="text-white font-semibold">→ ${esc(f.question)}</div><div class="text-[11px] text-ink-400">${esc(f.reason)}</div></div>`).join('')}
+            </div>`;
+        } catch (err) { showToast(err.message); } finally { setBtnLoading(btn, false); }
+      };
+
+      document.getElementById('ivAnalyzeNotesBtn').onclick = async (e) => {
+        const cid = Number(document.getElementById('ivCandidateSelect').value);
+        const jid = Number(document.getElementById('ivJobSelect').value);
+        const notes = document.getElementById('ivNotesInput').value.trim();
+        if (!cid || !jid || !notes) return showToast('Select candidate, job, and enter notes');
+        const btn = e.currentTarget; setBtnLoading(btn, true, 'Analyzing...');
+        try {
+          const data = await api('/api/interview/notes', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ candidate_id: cid, job_id: jid, notes }) });
+          const a = data.analysis;
+          document.getElementById('ivNotesOut').innerHTML = `
+            <div class="p-4 rounded-xl bg-[#0A0C12] border border-white/[0.08] space-y-2 text-xs">
+              <div class="text-white font-semibold">${esc(a.summary)}</div>
+              <div class="text-[#49DE50]">Demonstrated: ${esc((a.demonstrated_competencies||[]).join(', ')||'None')}</div>
+              <div class="text-[#F5B74F]">Unverified claims: ${esc((a.unverified_claims||[]).join(', ')||'None')}</div>
+              <div class="text-rose-300">Concerns: ${esc((a.concerns||[]).join(', ')||'None')}</div>
+            </div>`;
+        } catch (err) { showToast(err.message); } finally { setBtnLoading(btn, false); }
+      };
+
+      document.getElementById('ivGenReportBtn').onclick = async (e) => {
+        const cid = Number(document.getElementById('ivCandidateSelect').value);
+        const jid = Number(document.getElementById('ivJobSelect').value);
+        if (!cid || !jid) return showToast('Select candidate and job first');
+        const btn = e.currentTarget; setBtnLoading(btn, true, 'Generating...');
+        try {
+          const data = await api('/api/interview/report', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ candidate_id: cid, job_id: jid }) });
+          state.activeReport = data.report;
+          const fields = [['interview_summary','Interview Summary'],['technical_evaluation','Technical Evaluation'],['project_understanding','Project Understanding'],['problem_solving_assessment','Problem Solving'],['communication_assessment','Communication'],['overall_requirement_alignment','Overall Alignment']];
+          document.getElementById('ivReportOut').innerHTML = fields.map(([k,lbl]) => `<div><label class="block text-[11px] font-semibold text-accent-200 mb-1">${lbl}</label><textarea data-rep="${k}" rows="3" class="w-full bg-[#0A0C12] border border-white/10 rounded-lg p-2.5 text-xs text-white">${esc(state.activeReport[k]||'')}</textarea></div>`).join('');
+          document.getElementById('ivSaveReportBtn').classList.remove('hidden');
+          document.getElementById('ivExportReportBtn').classList.remove('hidden');
+        } catch (err) { showToast(err.message); } finally { setBtnLoading(btn, false); }
+      };
+
+      document.getElementById('ivSaveReportBtn').onclick = async () => {
+        const cid = Number(document.getElementById('ivCandidateSelect').value);
+        const jid = Number(document.getElementById('ivJobSelect').value);
+        document.querySelectorAll('[data-rep]').forEach(el => state.activeReport[el.dataset.rep] = el.value);
+        await api(`/api/interview/report/${cid}/${jid}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ report: state.activeReport }) });
+        showToast('Saved evaluation report');
+      };
+      document.getElementById('ivExportReportBtn').onclick = () => {
+        const cid = Number(document.getElementById('ivCandidateSelect').value);
+        const jid = Number(document.getElementById('ivJobSelect').value);
+        window.location.href = `/api/interview/report/${cid}/${jid}/export`;
+      };
+
+      // AI Copilot
+      async function sendCopilot(q) {
+        if (!q.trim()) return;
+        const btn = document.getElementById('chatSendBtn'); setBtnLoading(btn, true, 'Thinking...');
+        try {
+          const data = await api('/api/chat', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ question: q, k: 6 }) });
+          state.chatHistory.push({ question: q, answer: data.answer, sources: data.sources || [] });
+          document.getElementById('chatInput').value = '';
+          renderChat();
+        } catch (err) { showToast(err.message); } finally { setBtnLoading(btn, false); }
+      }
+      document.getElementById('chatForm').onsubmit = (e) => { e.preventDefault(); sendCopilot(document.getElementById('chatInput').value); };
+      document.querySelectorAll('.copilot-chip').forEach(b => b.onclick = () => sendCopilot(b.dataset.prompt));
+      document.getElementById('rebuildChunkBtn').onclick = async () => {
+        try { const d = await api('/api/chat/rebuild', { method:'POST' }); showToast(`Knowledge base refreshed (${d.candidates} candidates)`); } catch (e) { showToast(e.message); }
+      };
+      document.getElementById('clearChatBtn').onclick = () => { state.chatHistory = []; renderChat(); };
+
+      // Profile modal
+      document.getElementById('pmCloseBtn').onclick = () => document.getElementById('profileModal').classList.add('hidden');
+      document.getElementById('pmCloseFooterBtn').onclick = () => document.getElementById('profileModal').classList.add('hidden');
+      document.getElementById('pmInterviewBtn').onclick = () => { document.getElementById('profileModal').classList.add('hidden'); goTo('interview'); };
+      document.getElementById('pmAiSummaryBtn').onclick = async (e) => {
+        if (!state.activeCandidateId || !state.activeJobId) return;
+        const btn = e.currentTarget; setBtnLoading(btn, true, 'Summarizing...');
+        try {
+          const data = await api('/api/ai/summary/structured', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ candidate_id: state.activeCandidateId, job_id: state.activeJobId }) });
+          const s = data.summary;
+          const box = document.getElementById('pmAiSummaryBox'); box.classList.remove('hidden');
+          box.innerHTML = `<div class="font-bold text-accent-200">AI Executive Summary</div><div class="text-white leading-relaxed">${esc(s.candidate_overview)}</div><div class="text-[#49DE50]">Strengths: ${esc((s.strengths||[]).join(' · '))}</div><div class="text-[#F5B74F]">Validate in interview: ${esc((s.suggested_interview_validation_areas||[]).join(' · '))}</div>`;
+        } catch (err) { showToast(err.message); } finally { setBtnLoading(btn, false); }
+      };
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      init();
+      goTo('overview');
+      try { await loadState(); } catch (err) { showToast('Could not load workspace data: ' + err.message); }
+      setTimeout(updateNavIndicator, 80);
+    });
+  </script>
+</body>
+</html>
